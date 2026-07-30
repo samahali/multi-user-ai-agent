@@ -69,7 +69,7 @@ app = FastAPI()
 @app.post("/chat/stream")
 def chat_stream(req: ChatRequest):
     def generate():
-        run = agent.stream_events(
+        for chunk, _metadata in agent.stream(
             {
                 "messages": [{"role": "user", "content": req.message}],
             },
@@ -80,12 +80,8 @@ def chat_stream(req: ChatRequest):
                     "thread_id": str(req.user_id),
                 }
             },
-            version="v3",
-        )
-
-        # for message in run.messages:
-        #     for token in message.text:
-        #         yield token
-        for message in run.messages:
-            yield from message.text
+            stream_mode="messages",
+        ):
+            if chunk.content:
+                yield chunk.content
     return StreamingResponse(generate(), media_type="text/plain")
